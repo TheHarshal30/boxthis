@@ -88,6 +88,7 @@ export async function ship(res, {
   head = "",
   critical = "",
   deferred = [],
+  deferredFallback = "",
   budget = DEFAULT_BUDGET,
   rtt = DEFAULT_RTT_MS,
   strict = false,
@@ -119,8 +120,14 @@ export async function ship(res, {
   res.write(open.html);
   res.flush?.();
 
-  for (const part of deferred) {
-    const chunk = await resolveDeferred(part);
+  // Observe already-running promises before waiting on earlier parts.
+  // Deferred functions still start in document order.
+  const recover = () => deferredFallback;
+  const parts = Array.isArray(deferred)
+    ? deferred.map((part) => part instanceof Promise ? part.catch(recover) : part)
+    : deferred;
+  for (const part of parts) {
+    const chunk = await resolveDeferred(part).catch(recover);
     if (chunk) {
       res.write(chunk);
       res.flush?.();
