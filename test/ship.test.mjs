@@ -50,6 +50,43 @@ await test("ship writes shell, then deferred, then closes", async () => {
   assert.ok(res.ended);
 });
 
+await test("a rejected deferred function is skipped and later parts still stream", async () => {
+  const res = fakeRes();
+  await ship(res, {
+    critical: "SHELL",
+    deferred: ["ONE", async () => { throw new Error("unavailable"); }, () => "THREE"],
+  });
+  assert.deepEqual(res.writes.slice(1), ["ONE", "THREE", "</body></html>"]);
+  assert.ok(res.ended);
+});
+
+await test("fallbacks keep their place even if a later promise rejects first", async () => {
+  const res = fakeRes();
+  await ship(res, {
+    deferredFallback: "<p>Unavailable</p>",
+    deferred: [
+      async () => { await delay(5); return "ONE"; },
+      Promise.reject(new Error("early rejection")),
+      () => { throw new Error("synchronous failure"); },
+      () => "FOUR",
+    ],
+  });
+  assert.deepEqual(res.writes.slice(1), [
+    "ONE", "<p>Unavailable</p>", "<p>Unavailable</p>", "FOUR", "</body></html>",
+  ]);
+  assert.ok(res.ended);
+});
+
+await test("a response write error still rejects ship", async () => {
+  const res = fakeRes();
+  const write = res.write;
+  res.write = (chunk) => {
+    if (chunk === "ONE") throw new Error("write failed");
+    write(chunk);
+  };
+  await assert.rejects(ship(res, { deferred: ["ONE"] }), /write failed/);
+});
+
 await test("over-budget guard: hook + strict", async () => {
   const shell = "<main><h1>Dashboard</h1><p>welcome back</p></main>";
   let info = null;

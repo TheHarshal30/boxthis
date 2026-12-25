@@ -131,6 +131,7 @@ just applies its target.
 | `critical` | `string \| () => string` | Above-the-fold markup. **Must be synchronous** — it paints first, so it can't await. |
 | `head` | `string \| () => string` | Inline `<head>` content (critical CSS, `<title>`, preloads). Synchronous. |
 | `deferred` | `Array<string \| Promise \| () => (string\|Promise)>` | Streamed in order, each as it resolves. Put slow work here. |
+| `deferredFallback` | `string` | HTML to stream in place of each failed deferred part. Defaults to `""` (skip that part). Later parts still stream in order. |
 | `budget` | `number` | First-flush byte budget. Default `14 * 1024`. |
 | `rtt` | `number` | Assumed RTT (ms) for the reported `networkFloorMs`. Default `150`. |
 | `strict` | `boolean` | `true` → throw on budget bust instead of warning. |
