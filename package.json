@@ -6,8 +6,12 @@
   "bin": {
     "boxthis": "./bin/boxthis.mjs"
   },
+  "types": "./src/ship.d.ts",
   "exports": {
-    ".": "./src/ship.mjs"
+    ".": {
+      "types": "./src/ship.d.ts",
+      "default": "./src/ship.mjs"
+    }
   },
   "files": [
     "src",
